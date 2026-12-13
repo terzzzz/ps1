@@ -1,11 +1,26 @@
 /**
  * P1 Study Hub - Main Application Controller
  * Zero hard-coded exercises: all questions are generated dynamically via DictationEngine.
+ * Includes bilingual English + Traditional Chinese (Cantonese voice) learning,
+ * combo streaks, sticker rewards, and passage reader for 2nd Term 1st Dictation.
  */
 (function () {
   'use strict';
 
-  const STORAGE_KEY = 'p1_study_hub_v1';
+  const STORAGE_KEY = 'p1_study_hub_v2';
+
+  const STICKERS = [
+    { stars: 3, icon: '🐝', name: '小蜜蜂' },
+    { stars: 6, icon: '🍓', name: '士多啤梨' },
+    { stars: 10, icon: '🐱', name: '黃色小貓' },
+    { stars: 15, icon: '🦋', name: '靚蝴蝶' },
+    { stars: 20, icon: '🪷', name: '公園睡蓮' },
+    { stars: 25, icon: '🥪', name: '野餐三文治' },
+    { stars: 32, icon: '🌈', name: '彩虹星星' },
+    { stars: 40, icon: '👑', name: '默書小冠軍' }
+  ];
+
+  const PRAISE = ['好叻呀！', '太犀利啦！', '串字小達人！', '滿分表現！', '做得好好！'];
 
   const DEFAULT_STATE = {
     activeSubject: 'english',
@@ -14,17 +29,19 @@
     roundCount: 5,
     accent: 'en-GB',
     autoSpeak: true,
+    showChineseByDefault: true,
     muted: false,
     stars: 0,
     mastered: {},
     mistakes: {},
     customUnits: null,
-    previewUnitId: null
+    previewUnitId: null,
+    passageUnitId: null
   };
 
   let state = loadSavedState();
   let syllabus = { units: [] };
-  let session = null; // { unitTitle, questions, index, results, placed, inputText, checked, isCorrect, showHint, paperRevealed }
+  let session = null;
   let activeModalTab = 'quick';
   let pendingResetConfirm = false;
   let toastTimer = null;
@@ -101,11 +118,19 @@
     });
   }
 
-  function speakText(text, slow) {
-    const rate = slow ? 0.65 : 0.92;
+  function speakEnglish(text, slow) {
+    const rate = slow ? 0.65 : 0.9;
     const ok = window.DictationEngine.SpeechHelper.speak(text, state.accent, rate);
     if (!ok) {
       showToast('此瀏覽器暫不支援語音朗讀，請用 Safari / Chrome 開啟', 'error');
+    }
+  }
+
+  function speakCantonese(text) {
+    const clean = String(text || '').replace(/（.*?）/g, '');
+    const ok = window.DictationEngine.SpeechHelper.speak(clean, 'zh-HK', 0.92);
+    if (!ok) {
+      showToast('此瀏覽器暫不支援粵語朗讀', 'error');
     }
   }
 
@@ -113,8 +138,8 @@
     if (typeof window.confetti === 'function') {
       try {
         window.confetti({
-          particleCount: 45,
-          spread: 60,
+          particleCount: 50,
+          spread: 65,
           origin: { y: 0.72 }
         });
       } catch (e) {}
@@ -144,8 +169,11 @@
       checked: false,
       isCorrect: false,
       showHint: false,
+      showChinese: !!state.showChineseByDefault,
       paperRevealed: false,
-      attemptsOnCurrent: 0
+      attemptsOnCurrent: 0,
+      streak: 0,
+      praiseText: PRAISE[0]
     };
 
     initCurrentQuestionState();
@@ -154,7 +182,7 @@
     if (state.autoSpeak) {
       setTimeout(function () {
         if (session && session.questions[session.index]) {
-          speakText(session.questions[session.index].target, false);
+          speakEnglish(session.questions[session.index].target, false);
         }
       }, 280);
     }
@@ -199,18 +227,30 @@
   }
 
   function handleCorrect(q) {
+    const prevUnlocked = STICKERS.filter(function (s) { return state.stars >= s.stars; }).length;
     session.checked = true;
     session.isCorrect = true;
     const firstTry = session.attemptsOnCurrent === 0;
+    if (firstTry) {
+      session.streak += 1;
+    }
+    session.praiseText = PRAISE[Math.floor(Math.random() * PRAISE.length)];
     recordResult(q.target, true);
     session.results.push({ item: q.item, correct: firstTry });
     window.DictationEngine.SoundFX.playCorrect();
     fireConfetti();
+
+    const newUnlocked = STICKERS.filter(function (s) { return state.stars >= s.stars; }).length;
+    if (newUnlocked > prevUnlocked) {
+      const unlocked = STICKERS[newUnlocked - 1];
+      showToast('🎉 解鎖新貼紙：' + unlocked.icon + ' ' + unlocked.name + '！', 'success');
+    }
     render();
   }
 
   function handleWrong(q) {
     session.attemptsOnCurrent += 1;
+    session.streak = 0;
     session.checked = true;
     session.isCorrect = false;
     recordResult(q.target, false);
@@ -227,7 +267,7 @@
       if (state.autoSpeak) {
         setTimeout(function () {
           if (session && session.questions[session.index]) {
-            speakText(session.questions[session.index].target, false);
+            speakEnglish(session.questions[session.index].target, false);
           }
         }, 250);
       }
@@ -282,7 +322,7 @@
     const nav = document.getElementById('subject-nav');
     if (!nav) return;
     const subjects = [
-      { id: 'english', label: '🇬🇧 英文默書', ready: true },
+      { id: 'english', label: '🇬🇧 英文默書（雙語）', ready: true },
       { id: 'chinese', label: '🇭🇰 中文 (粵語)', ready: false },
       { id: 'math', label: '🔢 小一數學', ready: false },
       { id: 'other', label: '🌍 常識 / 其他', ready: false }
@@ -311,7 +351,7 @@
       chinese: {
         icon: '🇭🇰',
         title: '中文默書與認字（廣東話語音）',
-        desc: '下一步就會加入：粵語讀音默書、聽音揀字、詞語配對同重組句子。等你上載中文課文同生字表，就會用同一套動態引擎即時生成練習！'
+        desc: '下一步就會加入：粵語讀音默書、聽音揀字、詞語配對同重組句子。而家喺英文默書入面已經內置咗中英對照同粵語朗讀，可以一路練英文一路認中文字！'
       },
       math: {
         icon: '🔢',
@@ -335,16 +375,46 @@
     );
   }
 
+  function renderStickerShelf() {
+    const nextSticker = STICKERS.find(function (s) { return state.stars < s.stars; });
+    const progressMsg = nextSticker
+      ? '仲差 ' + (nextSticker.stars - state.stars) + ' 粒 ⭐ 解鎖 ' + nextSticker.icon + ' ' + nextSticker.name
+      : '🎉 所有貼紙已經解鎖晒！';
+
+    return (
+      '<section class="bg-gradient-to-r from-amber-50 via-yellow-50 to-orange-50 rounded-3xl border-2 border-amber-200/80 p-4 shadow-xs">' +
+      '<div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">' +
+      '<div class="font-extrabold text-amber-900 text-sm">🏅 貼紙收集冊（答啱儲星星解鎖）</div>' +
+      '<div class="text-xs font-bold text-amber-700 bg-white/80 px-3 py-1 rounded-xl">' + progressMsg + '</div>' +
+      '</div>' +
+      '<div class="flex items-center gap-2 overflow-x-auto pb-1">' +
+      STICKERS.map(function (s) {
+        const unlocked = state.stars >= s.stars;
+        return (
+          '<div class="shrink-0 flex flex-col items-center justify-center w-16 py-2 rounded-2xl border ' +
+          (unlocked ? 'bg-white border-amber-300 shadow-xs' : 'bg-white/40 border-amber-200/60 opacity-50 grayscale') +
+          '" title="' + s.name + '（需要 ' + s.stars + ' 粒星）">' +
+          '<span class="text-2xl">' + (unlocked ? s.icon : '🔒') + '</span>' +
+          '<span class="text-[10px] font-bold text-slate-600 mt-0.5 truncate max-w-[56px]">' + (unlocked ? s.name : s.stars + '⭐') + '</span>' +
+          '</div>'
+        );
+      }).join('') +
+      '</div>' +
+      '</section>'
+    );
+  }
+
   function renderHomeView() {
     const units = getUnits();
-    if (!state.selectedUnitId && units.length > 0) {
+    const hasSelected = units.some(function (u) { return u.id === state.selectedUnitId; });
+    if (!hasSelected && units.length > 0) {
       state.selectedUnitId = units[0].id;
     }
     const selectedUnit = units.find(function (u) { return u.id === state.selectedUnitId; }) || units[0];
     const mistakeWords = getMistakeWords();
 
     const modes = [
-      { id: 'mixed', icon: '🎲', name: '混合練習', desc: '自動隨機切換題型' },
+      { id: 'mixed', icon: '🎲', name: '混合大挑戰', desc: '自動隨機切換題型' },
       { id: 'tiles', icon: '🧩', name: '字母拼拼樂', desc: '大粒方塊點按串字' },
       { id: 'missing', icon: '✏️', name: '漏字填空', desc: '隨機遮字填返字母' },
       { id: 'listen', icon: '👂', name: '聽音揀字', desc: '聽發音揀啱嘅生字' },
@@ -365,38 +435,76 @@
           return (state.mastered[w.word.toLowerCase()] || 0) > 0;
         }).length;
         const isPreviewOpen = state.previewUnitId === u.id;
+        const isPassageOpen = state.passageUnitId === u.id;
+        const hasPassage = Array.isArray(u.passage) && u.passage.length > 0;
 
         const previewHtml = isPreviewOpen
-          ? '<div class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap gap-2">' +
+          ? '<div class="mt-3 pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-2">' +
             wordList
               .map(function (w) {
                 return (
-                  '<button data-action="speak-preview" data-word="' +
+                  '<div class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-indigo-50/70 border border-indigo-100">' +
+                  '<button data-action="speak-preview" data-word="' + escapeHtml(w.word) + '" class="tap-btn text-left flex items-center gap-2 min-w-0 flex-1">' +
+                  '<span class="text-xl shrink-0">' + (w.emoji || '🔤') + '</span>' +
+                  '<div class="min-w-0">' +
+                  '<div class="font-extrabold text-indigo-900 text-sm truncate">' +
+                  (w.singular ? '<span class="text-xs font-semibold text-indigo-400">' + escapeHtml(w.singular) + ' → </span>' : '') +
                   escapeHtml(w.word) +
-                  '" class="tap-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-800 text-sm font-bold hover:bg-indigo-100">' +
-                  '<span>🔊</span><span>' +
-                  escapeHtml(w.word) +
-                  '</span>' +
-                  (w.hint ? '<span class="text-xs font-medium text-indigo-500">(' + escapeHtml(w.hint) + ')</span>' : '') +
-                  '</button>'
+                  '</div>' +
+                  (w.hint ? '<div class="text-xs font-semibold text-slate-600 truncate">' + escapeHtml(w.hint) + '</div>' : '') +
+                  '</div></button>' +
+                  '<div class="flex items-center gap-1 shrink-0">' +
+                  '<button data-action="speak-preview" data-word="' + escapeHtml(w.word) + '" class="tap-btn px-2 py-1 rounded-lg bg-white text-indigo-600 text-xs font-bold border border-indigo-100" title="聽英文">🇬🇧</button>' +
+                  (w.hint
+                    ? '<button data-action="speak-cantonese" data-text="' + escapeHtml(w.hint) + '" class="tap-btn px-2 py-1 rounded-lg bg-white text-emerald-700 text-xs font-bold border border-emerald-100" title="聽粵語中文">🇭🇰</button>'
+                    : '') +
+                  '</div></div>'
                 );
               })
               .join('') +
             '</div>'
           : '';
 
+        const passageHtml =
+          hasPassage && isPassageOpen
+            ? '<div class="mt-3 pt-3 border-t border-slate-100 space-y-2">' +
+              '<div class="flex items-center justify-between mb-1">' +
+              '<span class="text-xs font-extrabold text-violet-700">📖 雙語課文朗讀（按句子聽英文／粵語）</span>' +
+              '<button data-action="speak-passage-all" data-unit="' + escapeHtml(u.id) + '" class="tap-btn px-3 py-1 rounded-xl bg-violet-600 text-white text-xs font-bold">🔊 讀全篇英文</button>' +
+              '</div>' +
+              u.passage
+                .map(function (line) {
+                  return (
+                    '<div class="p-3 rounded-2xl bg-violet-50/60 border border-violet-100 flex items-center justify-between gap-2">' +
+                    '<div class="min-w-0">' +
+                    '<div class="font-extrabold text-slate-800 text-sm">' + escapeHtml(line.en) + '</div>' +
+                    '<div class="text-xs font-semibold text-violet-700 mt-0.5">' + escapeHtml(line.zh) + '</div>' +
+                    '</div>' +
+                    '<div class="flex items-center gap-1 shrink-0">' +
+                    '<button data-action="speak-preview" data-word="' + escapeHtml(line.en) + '" class="tap-btn px-2.5 py-1.5 rounded-xl bg-white border border-violet-200 text-xs font-bold text-indigo-700">🇬🇧 讀</button>' +
+                    '<button data-action="speak-cantonese" data-text="' + escapeHtml(line.zh) + '" class="tap-btn px-2.5 py-1.5 rounded-xl bg-white border border-emerald-200 text-xs font-bold text-emerald-700">🇭🇰 粵</button>' +
+                    '</div></div>'
+                  );
+                })
+                .join('') +
+              '</div>'
+            : '';
+
         return (
           '<div class="rounded-2xl border-2 p-4 transition ' +
           (isSelected ? 'border-indigo-500 bg-indigo-50/40 shadow-sm' : 'border-slate-200 bg-white hover:border-indigo-200') +
           '">' +
-          '<div class="flex items-start justify-between gap-3">' +
+          '<div class="flex flex-wrap items-start justify-between gap-2">' +
           '<button data-action="select-unit" data-unit="' +
           escapeHtml(u.id) +
-          '" class="text-left flex-1">' +
-          '<div class="flex items-center gap-2">' +
-          '<span class="inline-block w-3 h-3 rounded-full ' +
+          '" class="text-left flex-1 min-w-[200px]">' +
+          '<div class="flex items-center gap-2 flex-wrap">' +
+          '<span class="inline-block w-3 h-3 rounded-full shrink-0 ' +
           (isSelected ? 'bg-indigo-600' : 'bg-slate-300') +
           '"></span>' +
+          (u.termTag
+            ? '<span class="px-2 py-0.5 rounded-lg bg-rose-100 text-rose-700 text-[10px] font-extrabold">' + escapeHtml(u.termTag) + '</span>'
+            : '') +
           '<span class="font-extrabold text-slate-800 text-base">' +
           escapeHtml(u.title) +
           '</span>' +
@@ -407,12 +515,22 @@
           '<span class="text-emerald-600">✓ 已掌握 ' + masteredCount + '/' + wordList.length + '</span>' +
           '</div>' +
           '</button>' +
+          '<div class="flex items-center gap-1.5 shrink-0">' +
+          (hasPassage
+            ? '<button data-action="toggle-passage" data-unit="' +
+              escapeHtml(u.id) +
+              '" class="tap-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-violet-200 bg-violet-50 text-violet-700 hover:bg-violet-100">' +
+              (isPassageOpen ? '收起課文' : '📖 雙語課文') +
+              '</button>'
+            : '') +
           '<button data-action="toggle-preview" data-unit="' +
           escapeHtml(u.id) +
-          '" class="tap-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">' +
-          (isPreviewOpen ? '收起生字' : '👀 預習讀音') +
+          '" class="tap-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">' +
+          (isPreviewOpen ? '收起生字' : '👀 雙語預習') +
           '</button>' +
           '</div>' +
+          '</div>' +
+          passageHtml +
           previewHtml +
           '</div>'
         );
@@ -421,24 +539,27 @@
 
     const mistakeBanner =
       mistakeWords.length > 0
-        ? '<div class="bg-amber-50 border-2 border-amber-200 rounded-3xl p-4 flex flex-wrap items-center justify-between gap-3">' +
+        ? '<div class="bg-rose-50 border-2 border-rose-200 rounded-3xl p-4 flex flex-wrap items-center justify-between gap-3">' +
           '<div class="flex items-center gap-3">' +
           '<span class="text-2xl">📌</span>' +
-          '<div><div class="font-extrabold text-amber-900 text-sm">錯題重溫簿</div>' +
-          '<div class="text-xs text-amber-700">而家有 ' + mistakeWords.length + ' 個生字可以重溫，練熟就會自動消除！</div></div>' +
+          '<div><div class="font-extrabold text-rose-900 text-sm">錯題重溫簿</div>' +
+          '<div class="text-xs text-rose-700">而家有 ' + mistakeWords.length + ' 個生字可以重溫，練熟就會自動消除！</div></div>' +
           '</div>' +
-          '<button data-action="start-mistakes" class="tap-btn px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-sm shadow-sm">即刻重溫錯字</button>' +
+          '<button data-action="start-mistakes" class="tap-btn px-4 py-2.5 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-extrabold text-sm shadow-sm">即刻重溫錯字</button>' +
           '</div>'
         : '';
 
     return (
-      '<div class="space-y-6 pop-in">' +
+      '<div class="space-y-5 pop-in">' +
+      renderStickerShelf() +
       mistakeBanner +
       '<section class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm">' +
-      '<div class="flex items-center justify-between gap-2 mb-4">' +
+      '<div class="flex flex-wrap items-center justify-between gap-2 mb-4">' +
       '<h2 class="text-lg font-extrabold text-slate-800">1. 揀選默書單元</h2>' +
-      '<button data-action="open-parent" class="tap-btn text-xs font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-xl">＋ 加入學校生字</button>' +
-      '</div>' +
+      '<div class="flex items-center gap-2">' +
+      '<button data-action="start-all-term" class="tap-btn text-xs font-extrabold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-xl">🌟 綜合默書（全 3 部分）</button>' +
+      '<button data-action="open-parent" class="tap-btn text-xs font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-xl">＋ 加入生字</button>' +
+      '</div></div>' +
       '<div class="space-y-3">' + unitsHtml + '</div>' +
       '</section>' +
 
@@ -503,30 +624,58 @@
       bodyHtml = renderFullDictationBody(q);
     }
 
+    const bilingualCard = session.showChinese
+      ? '<div class="mt-4 inline-flex flex-wrap items-center justify-center gap-2.5 px-5 py-2.5 rounded-2xl bg-emerald-50/90 border border-emerald-200">' +
+        '<span class="text-3xl">' + (q.item.emoji || '✨') + '</span>' +
+        '<div class="text-left">' +
+        '<div class="text-[11px] font-bold text-emerald-600">中文意思（學埋中文！）</div>' +
+        '<div class="text-lg font-extrabold text-emerald-950">' + escapeHtml(q.item.hint || '聽發音拼出英文字') + '</div>' +
+        '</div>' +
+        (q.item.hint
+          ? '<button data-action="speak-cantonese" data-text="' + escapeHtml(q.item.hint) + '" class="tap-btn px-3 py-1.5 rounded-xl bg-white border border-emerald-200 text-emerald-700 text-xs font-extrabold">🇭🇰 粵語讀</button>'
+          : '') +
+        '</div>'
+      : '';
+
+    const phonicsHintBox = session.showHint
+      ? '<div class="mt-2.5 inline-flex flex-wrap items-center justify-center gap-2 px-4 py-2 rounded-2xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-900">' +
+        (q.item.singular ? '<span>單數：<strong>' + escapeHtml(q.item.singular) + '</strong> (' + escapeHtml(q.item.rule || '') + ')</span>' : '') +
+        (q.item.phonics ? '<span class="px-2 py-0.5 rounded-lg bg-white text-amber-700">Phonics: ' + escapeHtml(q.item.phonics) + '</span>' : '') +
+        '<span>開頭：' + escapeHtml(q.target[0]) + '</span>' +
+        '</div>'
+      : '';
+
     let feedbackHtml = '';
     if (session.checked) {
       if (session.isCorrect) {
         feedbackHtml =
-          '<div class="mt-5 p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-200 flex flex-wrap items-center justify-between gap-3 pop-in">' +
+          '<div class="mt-5 p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-200 text-left pop-in">' +
+          '<div class="flex flex-wrap items-center justify-between gap-3">' +
           '<div class="flex items-center gap-3">' +
-          '<span class="text-3xl">🌟</span>' +
+          '<span class="text-3xl">' + (q.item.emoji || '🌟') + '</span>' +
           '<div>' +
-          '<div class="font-extrabold text-emerald-800 text-base">好叻呀！啱晒：' + escapeHtml(q.target) + '</div>' +
-          (q.item.sentence ? '<div class="text-xs text-emerald-700 mt-0.5">' + escapeHtml(q.item.sentence) + '</div>' : '') +
+          '<div class="font-extrabold text-emerald-800 text-base">' + escapeHtml(session.praiseText) + ' 正確：' + escapeHtml(q.target) + '</div>' +
+          (q.item.sentence
+            ? '<div class="text-xs font-bold text-slate-700 mt-1">' + escapeHtml(q.item.sentence) + '</div>'
+            : '') +
+          (q.item.sentenceZh
+            ? '<div class="text-xs font-semibold text-emerald-700 mt-0.5 flex items-center gap-2 flex-wrap"><span>' + escapeHtml(q.item.sentenceZh) + '</span>' +
+              '<button data-action="speak-cantonese" data-text="' + escapeHtml(q.item.sentenceZh) + '" class="tap-btn px-2 py-0.5 rounded-lg bg-white border border-emerald-200 text-[11px] font-bold text-emerald-700">🇭🇰 讀中文句</button></div>'
+            : '') +
           '</div></div>' +
           '<button data-action="next-question" class="tap-btn px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-sm">' +
           (session.index + 1 < session.questions.length ? '下一題 →' : '睇成績 🎉') +
-          '</button></div>';
+          '</button></div></div>';
       } else {
         feedbackHtml =
           '<div class="mt-5 p-4 rounded-2xl bg-rose-50 border-2 border-rose-200 flex flex-wrap items-center justify-between gap-3 pop-in">' +
-          '<div class="flex items-center gap-3">' +
+          '<div class="flex items-center gap-3 text-left">' +
           '<span class="text-2xl">💡</span>' +
           '<div>' +
           '<div class="font-extrabold text-rose-800 text-sm">差少少咋，再聽多次試下！</div>' +
           (session.attemptsOnCurrent >= 2
             ? '<div class="text-xs text-rose-700 mt-0.5">提示：正確串法係 <strong class="tracking-wider">' + escapeHtml(q.target) + '</strong></div>'
-            : '<div class="text-xs text-rose-700 mt-0.5">可以按「慢速讀」或者「顯示提示」幫手</div>') +
+            : '<div class="text-xs text-rose-700 mt-0.5">可以按「慢速讀」或者「Phonics 提示」幫手</div>') +
           '</div></div>' +
           '<div class="flex gap-2">' +
           '<button data-action="retry-question" class="tap-btn px-4 py-2.5 rounded-2xl bg-white border border-rose-300 text-rose-700 font-bold text-sm">再試一次</button>' +
@@ -535,39 +684,41 @@
       }
     }
 
-    const hintBox = session.showHint
-      ? '<div class="mt-3 inline-flex flex-wrap items-center justify-center gap-2 px-4 py-2 rounded-2xl bg-amber-50 border border-amber-200 text-sm">' +
-        (q.item.hint ? '<span class="font-extrabold text-amber-900">中文：' + escapeHtml(q.item.hint) + '</span>' : '') +
-        (q.item.phonics ? '<span class="px-2 py-0.5 rounded-lg bg-white text-amber-700 font-bold text-xs">Phonics: ' + escapeHtml(q.item.phonics) + '</span>' : '') +
-        (!q.item.hint && !q.item.phonics ? '<span class="text-amber-800 font-bold">開頭字母：' + escapeHtml(q.target[0]) + '（共 ' + q.target.length + ' 個字母）</span>' : '') +
-        '</div>'
-      : '';
-
     return (
       '<div class="max-w-2xl mx-auto space-y-4 pop-in">' +
-      '<div class="flex items-center justify-between gap-3">' +
+      '<div class="flex items-center justify-between gap-2 flex-wrap">' +
       '<button data-action="exit-session" class="tap-btn px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50">← 返回單元</button>' +
+      '<div class="flex items-center gap-2">' +
+      (session.streak >= 2
+        ? '<span class="px-3 py-1.5 rounded-xl bg-orange-100 text-orange-700 text-xs font-extrabold">🔥 連勝 x' + session.streak + '</span>'
+        : '') +
       '<div class="text-xs font-extrabold text-indigo-700 bg-indigo-50 px-3 py-1.5 rounded-xl">' +
       escapeHtml(q.modeLabel) + ' · 第 ' + (session.index + 1) + ' / ' + session.questions.length + ' 題' +
-      '</div>' +
-      '</div>' +
+      '</div></div></div>' +
 
       '<div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">' +
       '<div class="h-full bg-indigo-500 rounded-full transition-all duration-300" style="width:' + progressPct + '%"></div>' +
       '</div>' +
 
       '<div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-7 shadow-sm text-center">' +
-      '<div class="flex flex-wrap items-center justify-center gap-2.5">' +
-      '<button data-action="speak-word" class="tap-btn inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-base shadow-md">🔊 讀出嚟</button>' +
-      '<button data-action="speak-slow" class="tap-btn inline-flex items-center gap-1.5 px-4 py-3.5 rounded-2xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 font-bold text-sm">🐢 慢速讀</button>' +
+      '<div class="flex flex-wrap items-center justify-center gap-2">' +
+      '<button data-action="speak-word" class="tap-btn inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-base shadow-md">🔊 讀英文</button>' +
+      '<button data-action="speak-slow" class="tap-btn inline-flex items-center gap-1.5 px-4 py-3 rounded-2xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 font-bold text-sm">🐢 慢速</button>' +
       (q.item.sentence
-        ? '<button data-action="speak-sentence" class="tap-btn inline-flex items-center gap-1.5 px-4 py-3.5 rounded-2xl bg-violet-50 hover:bg-violet-100 border border-violet-200 text-violet-800 font-bold text-sm">💬 聽例句</button>'
+        ? '<button data-action="speak-sentence" class="tap-btn inline-flex items-center gap-1.5 px-4 py-3 rounded-2xl bg-violet-50 hover:bg-violet-100 border border-violet-200 text-violet-800 font-bold text-sm">💬 聽例句</button>'
         : '') +
-      '<button data-action="toggle-hint" class="tap-btn inline-flex items-center gap-1 px-4 py-3.5 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-bold text-sm">' +
-      (session.showHint ? '🙈 收起提示' : '💡 提示') +
+      '<button data-action="toggle-chinese" class="tap-btn inline-flex items-center gap-1 px-3.5 py-3 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-xs">' +
+      (session.showChinese ? '🙈 隱藏中文' : '🇭🇰 顯示中文') +
+      '</button>' +
+      '<button data-action="toggle-hint" class="tap-btn inline-flex items-center gap-1 px-3.5 py-3 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-bold text-xs">' +
+      (session.showHint ? '收起提示' : '💡 Phonics') +
       '</button>' +
       '</div>' +
-      hintBox +
+
+      '<div class="flex flex-col items-center">' +
+      bilingualCard +
+      phonicsHintBox +
+      '</div>' +
 
       '<div class="mt-6">' + bodyHtml + '</div>' +
       feedbackHtml +
@@ -580,7 +731,7 @@
     const slotsHtml = session.placed
       .map(function (slot, idx) {
         if (slot && slot.space) {
-          return '<div class="w-4"></div>';
+          return '<div class="w-5 flex items-center justify-center text-slate-300 font-bold">·</div>';
         }
         if (slot && slot.given) {
           return (
@@ -626,8 +777,8 @@
     const allFilled = session.placed.every(function (s) { return s !== null; });
 
     return (
-      '<div class="flex flex-wrap justify-center gap-2 mb-6">' + slotsHtml + '</div>' +
-      '<div class="flex flex-wrap justify-center gap-2.5 max-w-lg mx-auto mb-6">' + tilesHtml + '</div>' +
+      '<div class="flex flex-wrap justify-center gap-1.5 sm:gap-2 mb-6">' + slotsHtml + '</div>' +
+      '<div class="flex flex-wrap justify-center gap-2 sm:gap-2.5 max-w-lg mx-auto mb-6">' + tilesHtml + '</div>' +
       (!session.checked
         ? '<div class="flex justify-center gap-3">' +
           '<button data-action="clear-slots" class="tap-btn px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">↺ 清除重拼</button>' +
@@ -674,7 +825,7 @@
       ? '<div class="mt-4 p-4 rounded-2xl bg-indigo-50 border border-indigo-200 pop-in">' +
         '<div class="text-xs font-bold text-indigo-500 mb-1">正確答案</div>' +
         '<div class="text-3xl font-extrabold tracking-widest text-indigo-900 mb-3">' + escapeHtml(q.target) + '</div>' +
-        '<div class="flex justify-center gap-3">' +
+        '<div class="flex flex-wrap justify-center gap-3">' +
         '<button data-action="self-mark-correct" class="tap-btn px-5 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-sm">✓ 我喺紙上默啱咗</button>' +
         '<button data-action="self-mark-wrong" class="tap-btn px-5 py-2.5 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-extrabold text-sm">↺ 默錯咗，記落錯題簿</button>' +
         '</div></div>'
@@ -723,16 +874,21 @@
       session.results
         .map(function (r) {
           return (
-            '<div class="flex items-center justify-between px-4 py-2.5 rounded-2xl ' +
+            '<div class="flex items-center justify-between gap-2 px-4 py-2.5 rounded-2xl ' +
             (r.correct ? 'bg-emerald-50/70' : 'bg-rose-50/70') +
             '">' +
-            '<div class="flex items-center gap-2">' +
+            '<div class="flex items-center gap-2 min-w-0">' +
             '<span>' + (r.correct ? '✅' : '📌') + '</span>' +
+            '<span>' + (r.item.emoji || '') + '</span>' +
             '<span class="font-extrabold text-slate-800">' + escapeHtml(r.item.word) + '</span>' +
-            (r.item.hint ? '<span class="text-xs text-slate-500">' + escapeHtml(r.item.hint) + '</span>' : '') +
+            (r.item.hint ? '<span class="text-xs text-slate-600 truncate">' + escapeHtml(r.item.hint) + '</span>' : '') +
             '</div>' +
-            '<button data-action="speak-preview" data-word="' + escapeHtml(r.item.word) + '" class="tap-btn text-xs font-bold text-indigo-600 px-2.5 py-1 rounded-xl bg-white border border-slate-200">🔊 讀</button>' +
-            '</div>'
+            '<div class="flex gap-1 shrink-0">' +
+            '<button data-action="speak-preview" data-word="' + escapeHtml(r.item.word) + '" class="tap-btn text-xs font-bold text-indigo-600 px-2 py-1 rounded-xl bg-white border border-slate-200">🇬🇧</button>' +
+            (r.item.hint
+              ? '<button data-action="speak-cantonese" data-text="' + escapeHtml(r.item.hint) + '" class="tap-btn text-xs font-bold text-emerald-700 px-2 py-1 rounded-xl bg-white border border-slate-200">🇭🇰</button>'
+              : '') +
+            '</div></div>'
           );
         })
         .join('') +
@@ -795,7 +951,7 @@
         '<div class="space-y-4">' +
         '<div>' +
         '<label class="block text-xs font-extrabold text-slate-700 mb-1">單元名稱</label>' +
-        '<input id="quick-unit-title" type="text" placeholder="例如：Dictation 1 - Unit 3 Food" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:border-indigo-500 focus:outline-none" />' +
+        '<input id="quick-unit-title" type="text" placeholder="例如：2nd Term 2nd Dictation" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:border-indigo-500 focus:outline-none" />' +
         '</div>' +
         '<div>' +
         '<label class="block text-xs font-extrabold text-slate-700 mb-1">貼上生字表（每行一個字；可選填：生字 | 中文意思 | 例句 | phonics）</label>' +
@@ -808,7 +964,7 @@
       const units = getUnits();
       const exportPayload = JSON.stringify(
         {
-          version: '1.0',
+          version: '1.1',
           subject: 'english_dictation',
           grade: 'P1',
           units: units
@@ -825,8 +981,8 @@
           .map(function (u) {
             return (
               '<div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs">' +
-              '<span class="font-bold text-slate-800">' + escapeHtml(u.title) + ' (' + (u.words || []).length + ' 字)</span>' +
-              '<button data-action="delete-unit" data-unit="' + escapeHtml(u.id) + '" class="tap-btn text-rose-600 font-bold hover:underline">刪除</button>' +
+              '<span class="font-bold text-slate-800 truncate pr-2">' + escapeHtml(u.title) + ' (' + (u.words || []).length + ' 字)</span>' +
+              '<button data-action="delete-unit" data-unit="' + escapeHtml(u.id) + '" class="tap-btn text-rose-600 font-bold hover:underline shrink-0">刪除</button>' +
               '</div>'
             );
           })
@@ -859,6 +1015,13 @@
         '</div></div>' +
 
         '<div class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 border border-slate-200">' +
+        '<div><div class="text-sm font-extrabold text-slate-800">預設顯示中文意思</div><div class="text-xs text-slate-500">一路串英文一路認中文字（模擬考試可關）</div></div>' +
+        '<button data-action="toggle-default-chinese" class="tap-btn px-4 py-1.5 rounded-xl text-xs font-bold ' +
+        (state.showChineseByDefault ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-600') +
+        '">' + (state.showChineseByDefault ? '已開啟' : '已關閉') + '</button>' +
+        '</div>' +
+
+        '<div class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 border border-slate-200">' +
         '<div><div class="text-sm font-extrabold text-slate-800">轉題自動讀生字</div><div class="text-xs text-slate-500">一入新題自動讀出個字</div></div>' +
         '<button data-action="toggle-autospeak" class="tap-btn px-4 py-1.5 rounded-xl text-xs font-bold ' +
         (state.autoSpeak ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-600') +
@@ -866,7 +1029,7 @@
         '</div>' +
 
         '<div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-3">' +
-        '<div><div class="text-sm font-extrabold text-rose-800">重設所有進度與詞庫</div><div class="text-xs text-rose-600">還原去預設範例單元並清空星星</div></div>' +
+        '<div><div class="text-sm font-extrabold text-rose-800">重設所有進度與詞庫</div><div class="text-xs text-rose-600">還原去預設 2nd Term 1st Dictation 並清空星星</div></div>' +
         (pendingResetConfirm
           ? '<button data-action="confirm-reset-all" class="tap-btn px-4 py-2 rounded-xl bg-rose-600 text-white font-extrabold text-xs">確定重設</button>'
           : '<button data-action="ask-reset-all" class="tap-btn px-4 py-2 rounded-xl bg-white border border-rose-300 text-rose-700 font-bold text-xs">重設</button>') +
@@ -875,7 +1038,7 @@
     }
   }
 
-  // ---------- Event Handling (Delegated) ----------
+  // ---------- Event Handling ----------
 
   function handleClick(e) {
     const btn = e.target.closest('[data-action]');
@@ -903,8 +1066,29 @@
         break;
       }
 
+      case 'toggle-passage': {
+        const uid = btn.getAttribute('data-unit');
+        state.passageUnitId = state.passageUnitId === uid ? null : uid;
+        render();
+        break;
+      }
+
+      case 'speak-passage-all': {
+        const uid = btn.getAttribute('data-unit');
+        const unit = getUnits().find(function (u) { return u.id === uid; });
+        if (unit && Array.isArray(unit.passage)) {
+          const fullText = unit.passage.map(function (p) { return p.en; }).join(' ');
+          speakEnglish(fullText, false);
+        }
+        break;
+      }
+
       case 'speak-preview':
-        speakText(btn.getAttribute('data-word'), false);
+        speakEnglish(btn.getAttribute('data-word'), false);
+        break;
+
+      case 'speak-cantonese':
+        speakCantonese(btn.getAttribute('data-text'));
         break;
 
       case 'select-mode':
@@ -928,6 +1112,12 @@
         break;
       }
 
+      case 'start-all-term': {
+        const all = getAllWords();
+        startSession(all, '🌟 2nd Term 1st Dictation 綜合大挑戰');
+        break;
+      }
+
       case 'start-mistakes':
         startSession(getMistakeWords(), '📌 錯題重溫練習');
         break;
@@ -938,17 +1128,24 @@
         break;
 
       case 'speak-word':
-        if (session) speakText(session.questions[session.index].target, false);
+        if (session) speakEnglish(session.questions[session.index].target, false);
         break;
 
       case 'speak-slow':
-        if (session) speakText(session.questions[session.index].target, true);
+        if (session) speakEnglish(session.questions[session.index].target, true);
         break;
 
       case 'speak-sentence':
         if (session) {
           const sent = session.questions[session.index].item.sentence;
-          if (sent) speakText(sent, false);
+          if (sent) speakEnglish(sent, false);
+        }
+        break;
+
+      case 'toggle-chinese':
+        if (session) {
+          session.showChinese = !session.showChinese;
+          render();
         }
         break;
 
@@ -1053,6 +1250,7 @@
         if (session) {
           const q = session.questions[session.index];
           session.attemptsOnCurrent += 1;
+          session.streak = 0;
           recordResult(q.target, false);
           session.results.push({ item: q.item, correct: false });
           window.DictationEngine.SoundFX.playWrong();
@@ -1074,7 +1272,7 @@
           session.inputText = '';
         }
         render();
-        speakText(q.target, true);
+        speakEnglish(q.target, true);
         break;
       }
 
@@ -1223,7 +1421,13 @@
         state.accent = btn.getAttribute('data-accent');
         saveState();
         renderParentModalBody();
-        speakText('Hello! Ready for English dictation.', false);
+        speakEnglish('Hello! Ready for English dictation.', false);
+        break;
+
+      case 'toggle-default-chinese':
+        state.showChineseByDefault = !state.showChineseByDefault;
+        saveState();
+        renderParentModalBody();
         break;
 
       case 'toggle-autospeak':
@@ -1243,7 +1447,7 @@
         session = null;
         closeParentModal();
         render();
-        showToast('已重設所有進度與預設範例單元', 'info');
+        showToast('已重設所有進度與預設詞庫', 'info');
         break;
     }
   }
@@ -1279,21 +1483,7 @@
         render();
       })
       .catch(function () {
-        syllabus = {
-          units: [
-            {
-              id: 'fallback-unit',
-              title: 'Demo Unit: Starter Words',
-              subtitle: '請透過「家長管理」加入學校生字',
-              words: [
-                { word: 'book', hint: '書本', phonics: 'b-oo-k', sentence: 'Open your book.' },
-                { word: 'pen', hint: '原子筆', phonics: 'p-e-n', sentence: 'I have a pen.' },
-                { word: 'cat', hint: '貓', phonics: 'c-a-t', sentence: 'The cat is cute.' },
-                { word: 'dog', hint: '狗', phonics: 'd-o-g', sentence: 'I like my dog.' }
-              ]
-            }
-          ]
-        };
+        syllabus = { units: [] };
         render();
       });
   }

@@ -1,6 +1,7 @@
 /**
  * Dynamic Exercise Generator Engine (No Hard-Coded Questions)
- * Generates fresh P1 English Dictation exercises on the fly from any raw word list.
+ * Generates fresh P1 English Dictation exercises on the fly from any raw word list,
+ * with bilingual English (en-GB/en-US) and Cantonese (zh-HK) speech support.
  */
 (function (global) {
   'use strict';
@@ -22,9 +23,6 @@
     return String(word || '').trim();
   }
 
-  /**
-   * Pick smart distractor letters that aren't overly confusing for P1.
-   */
   function pickDistractorLetters(targetWord, count) {
     const lower = targetWord.toLowerCase().replace(/[^a-z]/g, '');
     const used = new Set(lower.split(''));
@@ -40,19 +38,16 @@
     return chosen;
   }
 
-  /**
-   * Build Letter Tiles exercise (touch-first spelling for P1 iPad).
-   */
   function buildTilesQuestion(item) {
     const clean = normalizeWord(item.word);
     const letters = clean.split('');
     const alphaCount = letters.filter((ch) => /[a-zA-Z]/.test(ch)).length;
-    const distractorCount = alphaCount <= 4 ? 2 : 3;
+    const distractorCount = alphaCount <= 5 ? 2 : alphaCount <= 9 ? 3 : 2;
     const distractors = pickDistractorLetters(clean, distractorCount);
 
     const tileChars = [];
     letters.forEach((ch) => {
-      if (ch !== ' ') tileChars.push(ch.toLowerCase());
+      if (ch !== ' ') tileChars.push(ch);
     });
     distractors.forEach((d) => tileChars.push(d));
 
@@ -64,16 +59,13 @@
 
     return {
       mode: 'tiles',
-      modeLabel: '字母拼拼樂',
+      modeLabel: '🧩 字母拼拼樂',
       item: item,
       target: clean,
       tiles: tiles
     };
   }
 
-  /**
-   * Build Missing Letters exercise (dynamically hides ~40% of letters each time).
-   */
   function buildMissingQuestion(item) {
     const clean = normalizeWord(item.word);
     const chars = clean.split('');
@@ -82,13 +74,13 @@
       if (/[a-zA-Z]/.test(ch)) letterIndices.push(idx);
     });
 
-    const hideCount = Math.max(1, Math.min(letterIndices.length - 1, Math.round(letterIndices.length * 0.45)));
+    const hideCount = Math.max(1, Math.min(Math.min(5, letterIndices.length - 1), Math.round(letterIndices.length * 0.4)));
     const hiddenSet = new Set(shuffle(letterIndices).slice(0, hideCount));
 
     const missingChars = [];
     const template = chars.map((ch, idx) => {
       if (hiddenSet.has(idx)) {
-        missingChars.push(ch.toLowerCase());
+        missingChars.push(ch);
         return { index: idx, char: ch, given: false };
       }
       return { index: idx, char: ch, given: true };
@@ -103,7 +95,7 @@
 
     return {
       mode: 'missing',
-      modeLabel: '漏字填空',
+      modeLabel: '✏️ 漏字填空',
       item: item,
       target: clean,
       template: template,
@@ -111,16 +103,12 @@
     };
   }
 
-  /**
-   * Build Listen & Pick exercise (4 choices dynamically drawn from syllabus).
-   */
   function buildListenPickQuestion(item, allWords) {
     const targetLower = normalizeWord(item.word).toLowerCase();
     const others = allWords.filter(
       (w) => normalizeWord(w.word).toLowerCase() !== targetLower
     );
 
-    // Prefer words of similar length so P1 practices listening rather than guessing by length
     const sorted = shuffle(others).sort((a, b) => {
       const diffA = Math.abs(a.word.length - item.word.length);
       const diffB = Math.abs(b.word.length - item.word.length);
@@ -132,31 +120,22 @@
 
     return {
       mode: 'listen',
-      modeLabel: '聽音揀字',
+      modeLabel: '👂 聽音揀字',
       item: item,
       target: normalizeWord(item.word),
       choices: choices
     };
   }
 
-  /**
-   * Build Full Dictation exercise (keyboard typing or paper dictation self-check).
-   */
   function buildDictationQuestion(item) {
     return {
       mode: 'dictation',
-      modeLabel: '真實默書',
+      modeLabel: '📝 真實默書',
       item: item,
       target: normalizeWord(item.word)
     };
   }
 
-  /**
-   * Generate a full dynamic session from any word list.
-   * @param {Array} sourceWords - Words to practice in this round
-   * @param {Array} allSyllabusWords - Full word pool for smart distractors
-   * @param {Object} options - { mode: 'mixed'|'tiles'|'missing'|'listen'|'dictation', count: number }
-   */
   function generateSession(sourceWords, allSyllabusWords, options) {
     const opts = options || {};
     const mode = opts.mode || 'mixed';
@@ -181,13 +160,6 @@
     });
   }
 
-  /**
-   * Parse plain text syllabus pasted by parents.
-   * Supports:
-   *   apple
-   *   apple | 蘋果
-   *   apple | 蘋果 | I eat an apple. | ap-ple
-   */
   function parseQuickText(rawText) {
     const lines = String(rawText || '')
       .split(/\r?\n/)
@@ -213,25 +185,25 @@
     return words;
   }
 
-  /**
-   * Speech synthesis helper (Web Speech API)
-   */
   const SpeechHelper = {
-    speak: function (text, accent, rate) {
+    speak: function (text, lang, rate) {
       if (!text || typeof window === 'undefined' || !('speechSynthesis' in window)) {
         return false;
       }
       try {
         window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = accent || 'en-GB';
+        utter.lang = lang || 'en-GB';
         utter.rate = typeof rate === 'number' ? rate : 0.9;
         utter.pitch = 1.05;
 
         const voices = window.speechSynthesis.getVoices() || [];
+        const targetLang = utter.lang.toLowerCase();
+        const prefix = targetLang.split('-')[0];
         const preferred =
-          voices.find((v) => v.lang && v.lang.toLowerCase() === utter.lang.toLowerCase()) ||
-          voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('en'));
+          voices.find((v) => v.lang && v.lang.toLowerCase() === targetLang) ||
+          voices.find((v) => v.lang && v.lang.toLowerCase().replace('_', '-').startsWith(targetLang)) ||
+          voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(prefix));
         if (preferred) utter.voice = preferred;
 
         window.speechSynthesis.speak(utter);
@@ -242,9 +214,6 @@
     }
   };
 
-  /**
-   * Gentle Web Audio API sound effects (no external audio files needed)
-   */
   const SoundFX = {
     ctx: null,
     muted: false,
@@ -262,17 +231,17 @@
       const ctx = this._ensureCtx();
       if (!ctx) return;
       const now = ctx.currentTime;
-      [523.25, 659.25, 783.99].forEach((freq, i) => {
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, now + i * 0.08);
-        gain.gain.setValueAtTime(0.14, now + i * 0.08);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.24);
+        osc.frequency.setValueAtTime(freq, now + i * 0.07);
+        gain.gain.setValueAtTime(0.13, now + i * 0.07);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.24);
         osc.connect(gain);
         gain.connect(ctx.destination);
-        osc.start(now + i * 0.08);
-        osc.stop(now + i * 0.08 + 0.25);
+        osc.start(now + i * 0.07);
+        osc.stop(now + i * 0.07 + 0.25);
       });
     },
     playWrong: function () {
@@ -298,7 +267,7 @@
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(440, now);
+      osc.frequency.setValueAtTime(460, now);
       gain.gain.setValueAtTime(0.06, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
       osc.connect(gain);
