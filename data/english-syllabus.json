@@ -1,0 +1,38 @@
+{
+  "version": "1.0",
+  "subject": "english_dictation",
+  "grade": "P1",
+  "note": "Sample P1 syllabus for testing. Replace or add units with your school syllabus.",
+  "units": [
+    {
+      "id": "demo-unit-1",
+      "title": "Demo Unit 1: My Classroom",
+      "subtitle": "範例單元（等你俾學校 syllabus 就可以即刻換）",
+      "words": [
+        { "word": "book", "hint": "書本", "phonics": "b-oo-k", "sentence": "Open your book, please." },
+        { "word": "pen", "hint": "原子筆", "phonics": "p-e-n", "sentence": "I have a blue pen." },
+        { "word": "pencil", "hint": "鉛筆", "phonics": "pen-cil", "sentence": "This is my pencil." },
+        { "word": "ruler", "hint": "間尺", "phonics": "ru-ler", "sentence": "May I borrow your ruler?" },
+        { "word": "rubber", "hint": "擦膠", "phonics": "rub-ber", "sentence": "I need a rubber." },
+        { "word": "bag", "hint": "書包", "phonics": "b-a-g", "sentence": "Put the book in your bag." },
+        { "word": "desk", "hint": "書桌", "phonics": "d-e-s-k", "sentence": "My pencil is on the desk." },
+        { "word": "chair", "hint": "椅子", "phonics": "ch-air", "sentence": "Please sit on the chair." }
+      ]
+    },
+    {
+      "id": "demo-unit-2",
+      "title": "Demo Unit 2: Pets & Colours",
+      "subtitle": "範例單元（動物與顏色）",
+      "words": [
+        { "word": "cat", "hint": "貓", "phonics": "c-a-t", "sentence": "The cat is cute." },
+        { "word": "dog", "hint": "狗", "phonics": "d-o-g", "sentence": "I like my little dog." },
+        { "word": "bird", "hint": "小鳥", "phonics": "b-ir-d", "sentence": "A bird can fly." },
+        { "word": "fish", "hint": "魚", "phonics": "f-i-sh", "sentence": "The fish can swim." },
+        { "word": "red", "hint": "紅色", "phonics": "r-e-d", "sentence": "It is a red apple." },
+        { "word": "blue", "hint": "藍色", "phonics": "bl-ue", "sentence": "The sky is blue." },
+        { "word": "green", "hint": "綠色", "phonics": "gr-ee-n", "sentence": "The grass is green." },
+        { "word": "yellow", "hint": "黃色", "phonics": "yel-low", "sentence": "I have a yellow star." }
+      ]
+    }
+  ]
+}
