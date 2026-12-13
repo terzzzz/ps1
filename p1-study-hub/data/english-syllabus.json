@@ -1,0 +1,99 @@
+{
+  "version": "1.1",
+  "subject": "english_dictation",
+  "grade": "P1",
+  "note": "2nd Term 1st Dictation (Yummy Food & Plurals, Hear & See Poem, Hello from Macau Email) with Traditional Chinese translations.",
+  "units": [
+    {
+      "id": "t2-d1-food",
+      "termTag": "2nd Term 1st Dictation",
+      "title": "2nd Term 1st Dictation · Part 1: Yummy Food & Adjectives",
+      "subtitle": "食物單複數 (-s / -es / -ies)、複合詞同形容詞（附中文翻譯）",
+      "words": [
+        { "word": "bananas", "singular": "banana", "rule": "-s", "emoji": "🍌", "hint": "香蕉（複數）", "phonics": "ba-na-nas", "sentence": "I like sweet bananas.", "sentenceZh": "我鍾意食甜甜嘅香蕉。" },
+        { "word": "pears", "singular": "pear", "rule": "-s", "emoji": "🍐", "hint": "梨（複數）", "phonics": "p-ears", "sentence": "These pears are juicy.", "sentenceZh": "呢啲梨好多汁。" },
+        { "word": "lemons", "singular": "lemon", "rule": "-s", "emoji": "🍋", "hint": "檸檬（複數）", "phonics": "le-mons", "sentence": "Lemons are very sour.", "sentenceZh": "檸檬好酸。" },
+        { "word": "eggs", "singular": "egg", "rule": "-s", "emoji": "🥚", "hint": "雞蛋（複數）", "phonics": "e-ggs", "sentence": "There are four eggs.", "sentenceZh": "呢度有四隻雞蛋。" },
+        { "word": "mangoes", "singular": "mango", "rule": "-es", "emoji": "🥭", "hint": "芒果（複數，加 -es）", "phonics": "man-goes", "sentence": "Mangoes are sweet and soft.", "sentenceZh": "芒果又甜又軟。" },
+        { "word": "tomatoes", "singular": "tomato", "rule": "-es", "emoji": "🍅", "hint": "番茄（複數，加 -es）", "phonics": "to-ma-toes", "sentence": "The red tomatoes are juicy.", "sentenceZh": "紅色嘅番茄好多汁。" },
+        { "word": "potatoes", "singular": "potato", "rule": "-es", "emoji": "🥔", "hint": "薯仔／馬鈴薯（複數，加 -es）", "phonics": "po-ta-toes", "sentence": "Potatoes are hard.", "sentenceZh": "薯仔係硬嘅。" },
+        { "word": "peaches", "singular": "peach", "rule": "-es", "emoji": "🍑", "hint": "桃（複數，加 -es）", "phonics": "pea-ches", "sentence": "I can see three peaches.", "sentenceZh": "我見到三個桃。" },
+        { "word": "sandwiches", "singular": "sandwich", "rule": "-es", "emoji": "🥪", "hint": "三文治（複數，加 -es）", "phonics": "sand-wich-es", "sentence": "We eat sandwiches at the picnic.", "sentenceZh": "我哋喺野餐食三文治。" },
+        { "word": "cherries", "singular": "cherry", "rule": "-ies", "emoji": "🍒", "hint": "車厘子／櫻桃（複數，去 y 加 -ies）", "phonics": "cher-ries", "sentence": "Cherries are small and sweet.", "sentenceZh": "車厘子細細粒又甜。" },
+        { "word": "strawberries", "singular": "strawberry", "rule": "-ies", "emoji": "🍓", "hint": "士多啤梨／草莓（複數，去 y 加 -ies）", "phonics": "straw-ber-ries", "sentence": "I love red strawberries.", "sentenceZh": "我好鍾意紅色嘅士多啤梨。" },
+        { "word": "egg sandwiches", "rule": "2 words", "emoji": "🥪", "hint": "雞蛋三文治", "phonics": "egg sand-wich-es", "sentence": "The egg sandwiches are soft.", "sentenceZh": "雞蛋三文治好軟熟。" },
+        { "word": "cherry tomatoes", "rule": "2 words", "emoji": "🍅", "hint": "車厘茄", "phonics": "cher-ry to-ma-toes", "sentence": "I like eating cherry tomatoes.", "sentenceZh": "我鍾意食車厘茄。" },
+        { "word": "sweet", "rule": "adj", "emoji": "🍬", "hint": "甜的", "phonics": "sw-ee-t", "sentence": "The mango is sweet.", "sentenceZh": "個芒果好甜。" },
+        { "word": "sour", "rule": "adj", "emoji": "😖", "hint": "酸的", "phonics": "s-our", "sentence": "The lemon is sour.", "sentenceZh": "個檸檬好酸。" },
+        { "word": "juicy", "rule": "adj", "emoji": "💧", "hint": "多汁的", "phonics": "jui-cy", "sentence": "The peach is juicy.", "sentenceZh": "個桃好多汁。" },
+        { "word": "soft", "rule": "adj", "emoji": "☁️", "hint": "軟的", "phonics": "s-o-ft", "sentence": "The bread is soft.", "sentenceZh": "個麵包好軟。" },
+        { "word": "hard", "rule": "adj", "emoji": "🪨", "hint": "硬的", "phonics": "h-ar-d", "sentence": "The apple is hard.", "sentenceZh": "個蘋果係硬嘅。" }
+      ]
+    },
+    {
+      "id": "t2-d1-poem",
+      "termTag": "2nd Term 1st Dictation",
+      "title": "2nd Term 1st Dictation · Part 2: Poem (Hear & See)",
+      "subtitle": "小詩默書生字 + 全篇中英對照朗讀（under / on / in）",
+      "passage": [
+        { "en": "I can hear a bird", "zh": "我聽到一隻小鳥" },
+        { "en": "And a buzzing bee.", "zh": "同埋一隻嗡嗡叫嘅蜜蜂。" },
+        { "en": "Where is the buzzing bee?", "zh": "嗡嗡叫嘅蜜蜂喺邊度？" },
+        { "en": "It is under the tree.", "zh": "佢喺大樹下面。" },
+        { "en": "I can see an ant", "zh": "我見到一隻螞蟻" },
+        { "en": "And a yellow cat.", "zh": "同埋一隻黃色嘅貓。" },
+        { "en": "Where is the yellow cat?", "zh": "黃色嘅貓喺邊度？" },
+        { "en": "It is on the brown hat.", "zh": "佢喺啡色嘅帽上面。" },
+        { "en": "I can see a bird", "zh": "我見到一隻小鳥" },
+        { "en": "And a butterfly.", "zh": "同埋一隻蝴蝶。" },
+        { "en": "Where is the butterfly?", "zh": "蝴蝶喺邊度？" },
+        { "en": "It is in the blue sky.", "zh": "佢喺藍色嘅天空入面。" }
+      ],
+      "words": [
+        { "word": "hear", "emoji": "👂", "hint": "聽到", "phonics": "h-ear", "sentence": "I can hear a bird.", "sentenceZh": "我聽到一隻小鳥。" },
+        { "word": "bird", "emoji": "🐦", "hint": "小鳥", "phonics": "b-ir-d", "sentence": "I can see a bird.", "sentenceZh": "我見到一隻小鳥。" },
+        { "word": "buzzing bee", "emoji": "🐝", "hint": "嗡嗡叫的蜜蜂", "phonics": "buz-zing bee", "sentence": "Where is the buzzing bee?", "sentenceZh": "嗡嗡叫嘅蜜蜂喺邊度？" },
+        { "word": "under", "emoji": "⬇️", "hint": "在……下面", "phonics": "un-der", "sentence": "It is under the tree.", "sentenceZh": "佢喺大樹下面。" },
+        { "word": "tree", "emoji": "🌳", "hint": "樹", "phonics": "tr-ee", "sentence": "It is under the tree.", "sentenceZh": "佢喺大樹下面。" },
+        { "word": "see", "emoji": "👀", "hint": "看見", "phonics": "s-ee", "sentence": "I can see an ant.", "sentenceZh": "我見到一隻螞蟻。" },
+        { "word": "ant", "emoji": "🐜", "hint": "螞蟻", "phonics": "a-n-t", "sentence": "I can see an ant.", "sentenceZh": "我見到一隻螞蟻。" },
+        { "word": "yellow", "emoji": "💛", "hint": "黃色", "phonics": "yel-low", "sentence": "Where is the yellow cat?", "sentenceZh": "黃色嘅貓喺邊度？" },
+        { "word": "cat", "emoji": "🐱", "hint": "貓", "phonics": "c-a-t", "sentence": "And a yellow cat.", "sentenceZh": "同埋一隻黃色嘅貓。" },
+        { "word": "brown", "emoji": "🤎", "hint": "啡色／棕色", "phonics": "br-ow-n", "sentence": "It is on the brown hat.", "sentenceZh": "佢喺啡色嘅帽上面。" },
+        { "word": "hat", "emoji": "👒", "hint": "帽", "phonics": "h-a-t", "sentence": "It is on the brown hat.", "sentenceZh": "佢喺啡色嘅帽上面。" },
+        { "word": "butterfly", "emoji": "🦋", "hint": "蝴蝶", "phonics": "but-ter-fly", "sentence": "Where is the butterfly?", "sentenceZh": "蝴蝶喺邊度？" },
+        { "word": "blue", "emoji": "💙", "hint": "藍色", "phonics": "bl-ue", "sentence": "It is in the blue sky.", "sentenceZh": "佢喺藍色嘅天空入面。" },
+        { "word": "sky", "emoji": "🌤️", "hint": "天空", "phonics": "sk-y", "sentence": "It is in the blue sky.", "sentenceZh": "佢喺藍色嘅天空入面。" }
+      ]
+    },
+    {
+      "id": "t2-d1-email",
+      "termTag": "2nd Term 1st Dictation",
+      "title": "2nd Term 1st Dictation · Part 3: Email (Hello from Macau)",
+      "subtitle": "電郵課文默書生字 + 全篇中英對照朗讀",
+      "passage": [
+        { "en": "Hello Gigi,", "zh": "你好 Gigi：" },
+        { "en": "How are you? I am on holiday with my family in Macau.", "zh": "你好嗎？我同家人喺澳門度假。" },
+        { "en": "We are in the park. I can smell some lovely flowers near me.", "zh": "我哋喺公園入面。我聞到附近一啲好靚嘅花。" },
+        { "en": "I can see a big pond too. There are many water lilies in it.", "zh": "我仲見到一個大池塘，入面有好多睡蓮。" },
+        { "en": "It is a nice park!", "zh": "呢個公園真係好靚！" },
+        { "en": "See you next week.", "zh": "下星期見。" },
+        { "en": "Love, Sally", "zh": "愛你的，Sally" }
+      ],
+      "words": [
+        { "word": "holiday", "emoji": "🧳", "hint": "假期", "phonics": "ho-li-day", "sentence": "I am on holiday with my family in Macau.", "sentenceZh": "我同家人喺澳門度假。" },
+        { "word": "family", "emoji": "👨‍👩‍👧", "hint": "家人", "phonics": "fa-mi-ly", "sentence": "I am on holiday with my family.", "sentenceZh": "我同家人去度假。" },
+        { "word": "Macau", "emoji": "🏛️", "hint": "澳門（第一個字母要大楷）", "phonics": "Ma-cau", "sentence": "Hello from Macau!", "sentenceZh": "來自澳門嘅問候！" },
+        { "word": "park", "emoji": "🏞️", "hint": "公園", "phonics": "p-ar-k", "sentence": "We are in the park.", "sentenceZh": "我哋喺公園入面。" },
+        { "word": "smell", "emoji": "👃", "hint": "聞到", "phonics": "sm-e-ll", "sentence": "I can smell some lovely flowers.", "sentenceZh": "我聞到一啲好靚嘅花。" },
+        { "word": "lovely", "emoji": "🥰", "hint": "可愛的／美麗的", "phonics": "love-ly", "sentence": "I can smell some lovely flowers near me.", "sentenceZh": "我聞到附近一啲好靚嘅花。" },
+        { "word": "flowers", "emoji": "🌸", "hint": "花朵（複數）", "phonics": "flow-ers", "sentence": "I can smell some lovely flowers.", "sentenceZh": "我聞到一啲好靚嘅花。" },
+        { "word": "near", "emoji": "📍", "hint": "在……附近", "phonics": "n-ear", "sentence": "I can smell some lovely flowers near me.", "sentenceZh": "我聞到附近一啲好靚嘅花。" },
+        { "word": "pond", "emoji": "🦆", "hint": "池塘", "phonics": "p-o-nd", "sentence": "I can see a big pond too.", "sentenceZh": "我仲見到一個大池塘。" },
+        { "word": "water lilies", "emoji": "🪷", "hint": "睡蓮（複數）", "phonics": "wa-ter li-lies", "sentence": "There are many water lilies in it.", "sentenceZh": "池塘入面有好多睡蓮。" },
+        { "word": "nice", "emoji": "✨", "hint": "美好的／漂亮的", "phonics": "n-ice", "sentence": "It is a nice park!", "sentenceZh": "呢個公園真係好靚！" },
+        { "word": "next week", "emoji": "📅", "hint": "下星期", "phonics": "next w-ee-k", "sentence": "See you next week.", "sentenceZh": "下星期見。" }
+      ]
+    }
+  ]
+}
